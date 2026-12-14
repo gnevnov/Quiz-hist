@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Путешествие по истории — Интерактивная игра</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%235c3a21'/%3E%3Ccircle cx='50' cy='50' r='38' fill='none' stroke='%23e8dfd1' stroke-width='3' stroke-dasharray='6 4'/%3E%3Cpath d='M30 70 H70 M34 65 H66 M38 35 V65 M50 35 V65 M62 35 V65 M28 35 L50 20 L72 35 Z' fill='%23f59e0b' stroke='%23fff8eb' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%235c3a21'/%3E%3Ccircle cx='50' cy='50' r='38' fill='none' stroke='%23e8dfd1' stroke-width='3' stroke-dasharray='6 4'/%3E%3Cpath d='M30 70 H70 M34 65 H66 M38 35 V65 M50 35 V65 M62 35 V65 M28 35 L50 20 L72 35 Z' fill='%23f59e0b' stroke='%23fff8eb' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <meta name="theme-color" content="#5c3a21">
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background-color: #f4f1ea;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 15px;
+        }
+        .game-container {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 8px 28px rgba(0,0,0,0.12);
+            max-width: 620px;
+            width: 100%;
+            padding: 28px;
+            text-align: center;
+            position: relative;
+        }
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        .hero-logo { width: 72px; height: 72px; margin: 0 auto 12px; display: block; }
+        .hero-title { color: #5c3a21; font-size: 1.75rem; margin: 0 0 6px; }
+        .hero-sub { color: #7b5c3e; font-size: 0.95rem; margin: 0 0 22px; }
+        .menu-settings {
+            background: #faf8f5;
+            border: 1px solid #e5dccb;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 18px;
+            text-align: left;
+        }
+        .menu-row { margin-bottom: 12px; }
+        .menu-row:last-child { margin-bottom: 0; }
+        .menu-label { display: block; font-size: 0.85rem; font-weight: 700; color: #5c3a21; margin-bottom: 5px; }
+        select, input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #cbbba0;
+            font-size: 0.95rem;
+            background: #fff;
+            color: #333;
+        }
+        .menu-buttons { display: flex; flex-direction: column; gap: 10px; }
+        .btn-primary {
+            background: #8c6239;
+            color: #fff;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 10px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn-primary:hover { background: #6e4a28; }
+        .btn-online {
+            background: #2b5876;
+            color: #fff;
+            border: none;
+            padding: 13px 20px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-online:hover { background: #1e3f56; }
+        .menu-secondary-row { display: flex; gap: 10px; margin-top: 4px; }
+        .btn-secondary {
+            flex: 1;
+            background: #f4f1ea;
+            color: #5c3a21;
+            border: 1px solid #cbbba0;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-secondary:hover { background: #e8dfd1; }
+        .btn-donate {
+            flex: 1;
+            background: linear-gradient(135deg, #ef3124, #c81e12);
+            color: #fff;
+            border: none;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(239, 49, 36, 0.25);
+        }
+
+        .screen-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .back-btn {
+            background: #f4f1ea;
+            color: #5c3a21;
+            border: 1px solid #cbbba0;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .online-card {
+            background: #faf8f5;
+            border: 1px solid #e2d6c3;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 14px;
+            text-align: left;
+        }
+        .id-display { display: flex; gap: 8px; margin-top: 8px; }
+        .action-btn {
+            background: #5c3a21;
+            color: #fff;
+            border: none;
+            padding: 9px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .status-tag { font-size: 0.9rem; margin-top: 10px; color: #2e7d32; font-weight: 600; }
+
+        .score-bar {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #7b5c3e;
+            margin-bottom: 12px;
+            background: #faf8f5;
+            padding: 8px 14px;
+            border-radius: 8px;
+        }
+
+        /* Таймер Блица */
+        .timer-container {
+            display: none;
+            margin-bottom: 14px;
+        }
+        .timer-label {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #c62828;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .timer-track {
+            width: 100%;
+            height: 8px;
+            background: #e8dfd1;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .timer-fill {
+            height: 100%;
+            width: 100%;
+            background: #2e7d32;
+            transition: width 0.2s linear, background-color 0.3s;
+        }
+
+        .era-badge {
+            display: inline-block;
+            background: #e8dfd1;
+            color: #5c3a21;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+        .question-text { font-size: 1.2rem; margin-bottom: 20px; font-weight: 600; line-height: 1.35; }
+        .options-container { display: flex; flex-direction: column; gap: 10px; }
+        .option-btn {
+            background: #8c6239;
+            color: #fff;
+            border: none;
+            padding: 13px 18px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.2s;
+            text-align: left;
+        }
+        .option-btn:hover:not(:disabled) { background: #6e4a28; }
+        .option-btn.correct { background: #2e7d32 !important; }
+        .option-btn.wrong { background: #c62828 !important; }
+        .fact-box {
+            display: none;
+            margin-top: 16px;
+            padding: 12px 15px;
+            background: #f9f6f0;
+            border-left: 4px solid #8c6239;
+            border-radius: 6px;
+            text-align: left;
+            font-size: 0.95rem;
+            color: #4a3b2c;
+        }
+        .next-btn {
+            margin-top: 18px;
+            background: #333;
+            color: #fff;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            display: none;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            z-index: 1000;
+        }
+        .modal-card {
+            background: #fff;
+            border-radius: 16px;
+            max-width: 440px;
+            width: 100%;
+            padding: 24px;
+            text-align: center;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+            max-height: 88vh;
+            overflow-y: auto;
+        }
+        .modal-card h2 { color: #5c3a21; margin-top: 0; margin-bottom: 10px; }
+        .preset-amounts { display: flex; gap: 8px; margin: 12px 0; }
+        .amount-chip {
+            flex: 1;
+            padding: 9px 6px;
+            border: 1px solid #cbbba0;
+            background: #faf8f5;
+            border-radius: 8px;
+            font-weight: 700;
+            color: #5c3a21;
+            cursor: pointer;
+        }
+        .amount-chip.active, .amount-chip:hover { background: #ef3124; color: #fff; border-color: #ef3124; }
+        .qr-wrapper {
+            background: #fff;
+            border: 1px solid #e5dccb;
+            border-radius: 12px;
+            padding: 12px;
+            margin: 14px auto;
+            display: inline-block;
+        }
+        .qr-wrapper img { display: block; width: 170px; height: 170px; }
+        .pay-link-btn {
+            display: block;
+            width: 100%;
+            background: linear-gradient(135deg, #ef3124, #c81e12);
+            color: #fff;
+            text-decoration: none;
+            padding: 13px 16px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+        .phone-fallback {
+            background: #f4f1ea;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 0.88rem;
+            color: #444;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .mini-copy {
+            background: #5c3a21;
+            color: #fff;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .close-modal {
+            background: #777;
+            color: #fff;
+            border: none;
+            padding: 9px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+        .records-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 16px;
+            font-size: 0.9rem;
+            text-align: left;
+        }
+        .records-table th, .records-table td { padding: 8px 10px; border-bottom: 1px solid #e8dfd1; }
+        .records-table th { background: #f4f1ea; color: #5c3a21; }
+        .save-record-box {
+            background: #f9f6f0;
+            border: 1px solid #e2d6c3;
+            padding: 12px;
+            border-radius: 10px;
+            margin: 15px 0;
+            display: flex;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+
+    <!-- 1. СТАРТОВОЕ МЕНЮ -->
+    <div id="startScreen" class="screen active">
+        <svg class="hero-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100" height="100" rx="22" fill="#5c3a21"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#e8dfd1" stroke-width="3" stroke-dasharray="6 4"/>
+            <path d="M30 70 H70 M34 65 H66 M38 35 V65 M50 35 V65 M62 35 V65 M28 35 L50 20 L72 35 Z" fill="#f59e0b" stroke="#fff8eb" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <h1 class="hero-title">Путешествие по истории</h1>
+        <p class="hero-sub">Интерактивная викторина • 75 событий и фактов</p>
+
+        <div class="menu-settings">
+            <div class="menu-row">
+                <label class="menu-label" for="eraFilter">Выберите историческую эпоху:</label>
+                <select id="eraFilter">
+                    <option value="all">Все эпохи (микс)</option>
+                    <option value="Древний мир">Древний мир</option>
+                    <option value="Средневековье">Средневековье</option>
+                    <option value="Новое время">Новое время</option>
+                    <option value="Новейшее время">Новейшее время</option>
+                </select>
+            </div>
+            <div class="menu-row">
+                <label class="menu-label" for="limitFilter">Режим и количество вопросов:</label>
+                <select id="limitFilter">
+                    <option value="10">⚡ Блиц — 10 вопросов (таймер 10 сек)</option>
+                    <option value="25">Стандарт — 25 вопросов (без таймера)</option>
+                    <option value="all" selected>Марафон — все доступные (до 75)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="menu-buttons">
+            <button class="btn-primary" onclick="startSoloGame()">▶ Начать одиночную игру</button>
+            <button class="btn-online" onclick="openOnlineLobby()">⚔️ Онлайн-дуэль (2 игрока)</button>
+            <div class="menu-secondary-row">
+                <button class="btn-secondary" onclick="openRecords()">🏆 Таблица рекордов</button>
+                <button class="btn-donate" onclick="openDonate()">☕ Поддержать</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. ОНЛАЙН-ЛОББИ -->
+    <div id="onlineScreen" class="screen">
+        <div class="screen-header">
+            <button class="back-btn" onclick="goToMenu()">← В меню</button>
+            <strong style="color:#5c3a21;">Онлайн-дуэль (10 вопросов)</strong>
+            <span style="width:65px;"></span>
+        </div>
+
+        <div class="online-card">
+            <div style="font-weight:700; color:#5c3a21;">1. Пригласить друга:</div>
+            <div style="font-size:0.88rem; color:#666; margin-top:4px;">Отправьте этот код сопернику:</div>
+            <div class="id-display">
+                <input type="text" id="myPeerId" readonly value="Генерация ID...">
+                <button class="action-btn" onclick="copyPeerId()">Копировать</button>
+            </div>
+        </div>
+
+        <div class="online-card">
+            <div style="font-weight:700; color:#5c3a21;">2. Или подключиться к другу:</div>
+            <div class="id-display">
+                <input type="text" id="joinPeerId" placeholder="Вставьте ID друга">
+                <button class="action-btn" style="background:#2b5876;" onclick="connectToPeer()">Войти</button>
+            </div>
+        </div>
+
+        <div class="status-tag" id="onlineStatus">Ожидание подключения...</div>
+    </div>
+
+    <!-- 3. ИГРОВОЙ ЭКРАН -->
+    <div id="gameScreen" class="screen">
+        <div class="screen-header">
+            <button class="back-btn" onclick="confirmExitToMenu()">← В меню</button>
+            <span style="font-weight:700; color:#5c3a21;" id="gameModeTitle">Одиночная игра</span>
+            <button class="mini-copy" style="background:#ef3124;" onclick="openDonate()">☕</button>
+        </div>
+
+        <div class="score-bar">
+            <span>Вопрос: <span id="currentNum">1</span> / <span id="total">0</span></span>
+            <span>Ваш счёт: <span id="score">0</span></span>
+            <span id="opponentScoreWrap" style="display:none; color:#c62828;">Соперник: <span id="oppScore">0</span></span>
+        </div>
+
+        <div class="timer-container" id="timerContainer">
+            <div class="timer-label">
+                <span>⚡ Режим Блиц</span>
+                <span>Осталось: <span id="timeLeftText">10.0</span> сек</span>
+            </div>
+            <div class="timer-track">
+                <div class="timer-fill" id="timerFill"></div>
+            </div>
+        </div>
+
+        <div id="quiz"></div>
+    </div>
+
+</div>
+
+<!-- Окно пожертвований -->
+<div class="modal-overlay" id="donateModal">
+    <div class="modal-card">
+        <h2>Поддержать автора ☕</h2>
+        <p style="font-size: 0.9rem; color: #555; margin: 0 0 10px;">Выберите сумму поддержки для перевода в <strong>Альфа-Банк (СБП)</strong>:</p>
+        
+        <div class="preset-amounts">
+            <button class="amount-chip active" onclick="selectAmount(100, this)">100 ₽</button>
+            <button class="amount-chip" onclick="selectAmount(300, this)">300 ₽</button>
+            <button class="amount-chip" onclick="selectAmount(500, this)">500 ₽</button>
+        </div>
+
+        <input type="number" id="customAmount" value="100" min="10" placeholder="Или введите свою сумму (₽)" oninput="updatePaymentUI()" style="margin-bottom: 12px; text-align: center; font-weight: bold;">
+
+        <div class="qr-wrapper">
+            <img id="sbpQrImg" src="" alt="QR-код для оплаты">
+        </div>
+        <div style="font-size: 0.82rem; color: #666; margin-bottom: 12px;">Наведите камеру телефона или сканируйте в приложении банка</div>
+
+        <a id="directPayLink" href="#" target="_blank" class="pay-link-btn">Перейти к оплате (<span id="btnAmountText">100</span> ₽)</a>
+
+        <div class="phone-fallback">
+            <span>СБП Альфа-Банк: <strong>+7 909 353 93 82</strong></span>
+            <button class="mini-copy" id="copyBtn" onclick="copyWallet()">Копировать</button>
+        </div>
+
+        <button class="close-modal" onclick="closeDonate()">Закрыть</button>
+    </div>
+</div>
+
+<!-- Окно таблицы рекордов -->
+<div class="modal-overlay" id="recordsModal">
+    <div class="modal-card">
+        <h2>🏆 Таблица рекордов (Топ-10)</h2>
+        <div id="recordsContent"></div>
+        <div style="display:flex; gap:10px; justify-content:center; margin-top:10px;">
+            <button class="action-btn" style="background:#c62828;" onclick="clearRecords()">Очистить</button>
+            <button class="close-modal" onclick="closeRecords()">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const DONATE_PHONE = "+7 909 353 93 82";
+    const DONATE_PHONE_CLEAN = "79093539382";
+    const CUSTOM_PAY_URL = ""; 
+
+    function selectAmount(val, btnEl) {
+        document.getElementById("customAmount").value = val;
+        document.querySelectorAll(".amount-chip").forEach(c => c.classList.remove("active"));
+        if (btnEl) btnEl.classList.add("active");
+        updatePaymentUI();
+    }
+
+    function updatePaymentUI() {
+        const amount = Math.max(10, parseInt(document.getElementById("customAmount").value) || 100);
+        document.getElementById("btnAmountText").innerText = amount;
+        const payTarget = CUSTOM_PAY_URL 
+            ? CUSTOM_PAY_URL 
+            : `https://qr.nspk.ru/proxyapp?type=01&bank=100000000008&sum=${amount * 100}&cur=RUB&phone=${DONATE_PHONE_CLEAN}`;
+        document.getElementById("directPayLink").href = payTarget;
+        document.getElementById("sbpQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(payTarget)}`;
+    }
+
+    function openDonate() { updatePaymentUI(); document.getElementById("donateModal").style.display = "flex"; }
+    function closeDonate() { document.getElementById("donateModal").style.display = "none"; }
+    function copyWallet() {
+        navigator.clipboard.writeText(DONATE_PHONE);
+        const btn = document.getElementById("copyBtn");
+        btn.innerText = "Готово!";
+        setTimeout(() => { btn.innerText = "Копировать"; }, 2000);
+    }
+
+    function showScreen(screenId) {
+        document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+        document.getElementById(screenId).classList.add("active");
+    }
+
+    function goToMenu() {
+        stopQuestionTimer();
+        isOnline = false;
+        showScreen("startScreen");
+    }
+
+    function confirmExitToMenu() {
+        if (idx > 0 && idx < questions.length) {
+            if (!confirm("Выйти в главное меню? Текущий прогресс раунда не сохранится.")) return;
+        }
+        goToMenu();
+    }
+
+    const RECORDS_KEY = "history_quiz_leaderboard_v1";
+
+    function getRecords() {
+        try { return JSON.parse(localStorage.getItem(RECORDS_KEY)) || []; }
+        catch (e) { return []; }
+    }
+
+    function saveRecord(playerName, scoreVal, totalVal, modeLabel) {
+        const name = (playerName || "Историк").trim().slice(0, 20);
+        const percent = Math.round((scoreVal / totalVal) * 100);
+        const records = getRecords();
+        records.push({
+            name: name,
+            score: scoreVal,
+            total: totalVal,
+            percent: percent,
+            mode: modeLabel,
+            date: new Date().toLocaleDateString("ru-RU")
+        });
+        records.sort((a, b) => b.percent - a.percent || b.score - a.score);
+        localStorage.setItem(RECORDS_KEY, JSON.stringify(records.slice(0, 10)));
+    }
+
+    function openRecords() {
+        const records = getRecords();
+        const container = document.getElementById("recordsContent");
+        if (records.length === 0) {
+            container.innerHTML = "<p style='color:#666; margin:20px 0;'>Пока нет сохранённых рекордов. Пройдите игру до конца, чтобы попасть в таблицу!</p>";
+        } else {
+            let rows = records.map((r, i) => `
+                <tr>
+                    <td><strong>${i + 1}</strong></td>
+                    <td>${r.name}</td>
+                    <td>${r.score}/${r.total} (${r.percent}%)</td>
+                    <td style="font-size:0.8rem; color:#666;">${r.mode}<br>${r.date}</td>
+                </tr>
+            `).join("");
+            container.innerHTML = `
+                <table class="records-table">
+                    <thead><tr><th>#</th><th>Игрок</th><th>Результат</th><th>Режим</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            `;
+        }
+        document.getElementById("recordsModal").style.display = "flex";
+    }
+
+    function closeRecords() { document.getElementById("recordsModal").style.display = "none"; }
+
+    function clearRecords() {
+        if (confirm("Удалить все сохранённые рекорды?")) {
+            localStorage.removeItem(RECORDS_KEY);
+            openRecords();
+        }
+    }
+
+    function handleSaveScore() {
+        const input = document.getElementById("playerNameInput");
+        let modeName = "Онлайн-дуэль";
+        if (!isOnline) {
+            const eraText = document.getElementById("eraFilter").options[document.getElementById("eraFilter").selectedIndex].text;
+            modeName = isBlitzMode ? `⚡ Блиц (${eraText})` : eraText;
+        }
+        saveRecord(input.value, score, questions.length, modeName);
+        document.getElementById("saveRecordArea").innerHTML = "<span style='color:#2e7d32; font-weight:bold;'>✅ Результат сохранён в таблицу рекордов!</span>";
+    }
+
+    const DB = [
+{e:"Древний мир",q:"Год падения Западной Римской империи?",o:["476", "395", "1453", "800"],a:0,f:"Одоакр низложил императора Ромула Августула."},
+{e:"Древний мир",q:"Царь Вавилона, создавший знаменитый свод законов?",o:["Хаммурапи", "Навуходоносор", "Саргон", "Кир"],a:0,f:"Законы высечены клинописью около 1750 г. до н. э."},
+{e:"Древний мир",q:"Битва 331 г. до н. э., решившая судьбу Персии?",o:["Гавгамелы", "Марафон", "Фермопилы", "Канны"],a:0,f:"Александр Македонский разгромил армию Дария III."},
+{e:"Древний мир",q:"Греческий город, известный суровым военным воспитанием?",o:["Спарта", "Афины", "Коринф", "Фивы"],a:0,f:"Мальчиков отдавали в военные школы (агогэ) с 7 лет."},
+{e:"Древний мир",q:"Знаменитая библиотека античного мира в Египте?",o:["Александрийская", "Пергамская", "Ниневийская", "Эфесская"],a:0,f:"Основана в III веке до н. э. при Птолемеях."},
+{e:"Древний мир",q:"Полководец Карфагена, перешедший Альпы со слонами?",o:["Ганнибал", "Гамилькар", "Гасдрубал", "Магон"],a:0,f:"Произошло в 218 г. до н. э. во время Второй Пунической войны."},
+{e:"Древний мир",q:"Первый император объединённого Китая?",o:["Цинь Шихуанди", "Хань У-ди", "Лю Бан", "Конфуций"],a:0,f:"Объединил Китай в 221 г. до н. э. и начал строить Великую стену."},
+{e:"Древний мир",q:"Письменность Древнего Египта?",o:["Иероглифы", "Клинопись", "Руны", "Глаголица"],a:0,f:"Расшифрована Жан-Франсуа Шампольоном по Розеттскому камню."},
+{e:"Древний мир",q:"Вулкан, уничтоживший Помпеи в 79 году н. э.?",o:["Везувий", "Этна", "Стромболи", "Вулькано"],a:0,f:"Город засыпало слоем пепла толщиной до 6 метров."},
+{e:"Древний мир",q:"Река, ставшая колыбелью египетской цивилизации?",o:["Нил", "Тигр", "Евфрат", "Иордан"],a:0,f:"Ежегодные разливы Нила приносили плодородный ил."},
+{e:"Древний мир",q:"Кто реформировал римский календарь, создав юлианский?",o:["Юлий Цезарь", "Октавиан Август", "Нерон", "Константин"],a:0,f:"Введён в 45 г. до н. э. с високосным годом раз в 4 года."},
+{e:"Древний мир",q:"Столица Минойской цивилизации на острове Крит?",o:["Кносс", "Микены", "Троя", "Тиринф"],a:0,f:"Известна огромным дворцом, породившим миф о Лабиринте."},
+{e:"Древний мир",q:"Греческий философ, учитель Александра Македонского?",o:["Аристотель", "Платон", "Сократ", "Диоген"],a:0,f:"Основал в Афинах философскую школу Ликей."},
+{e:"Древний мир",q:"Амфитеатр в Риме для гладиаторских боёв?",o:["Колизей", "Пантеон", "Форум", "Капитолий"],a:0,f:"Вмещал до 50 000 зрителей, открыт в 80 г. н. э."},
+{e:"Древний мир",q:"Древняя торговая дорога из Китая в Средиземноморье?",o:["Шёлковый путь", "Янтарный путь", "Путь благовоний", "Царская дорога"],a:0,f:"Действовала со II века до н. э. до XV века н. э."},
+{e:"Древний мир",q:"Греческий герой, якобы нашедший слабую точку на пятке?",o:["Ахиллес", "Геракл", "Персей", "Тесей"],a:0,f:"Погиб от стрелы Париса во время Троянской войны."},
+{e:"Древний мир",q:"Царица Египта, союзница Марка Антония и Юлия Цезаря?",o:["Клеопатра", "Нефертити", "Хатшепсут", "Нефертари"],a:0,f:"Последняя царица эллинистического Египта из династии Птолемеев."},
+{e:"Древний мир",q:"Сражение 480 г. до н. э., где 300 спартанцев сдерживали персов?",o:["Фермопилы", "Марафон", "Саламин", "Платеи"],a:0,f:"Царь Леонид прикрывал отступление основных греческих сил."},
+{e:"Древний мир",q:"Древняя столица Ассирийской империи?",o:["Ниневия", "Вавилон", "Ур", "Персеполь"],a:0,f:"Знаменита библиотекой глиняных табличек царя Ашшурбанапала."},
+{e:"Средневековье",q:"Цивилизация, построившая город Мачу-Пикчу?",o:["Инки", "Ацтеки", "Майя", "Ольмеки"],a:0,f:"Построен в XV веке в Андах на высоте 2450 метров."},
+{e:"Средневековье",q:"Год битвы при Гастингсе и завоевания Англии?",o:["1066", "1215", "1337", "1455"],a:0,f:"Вильгельм Завоеватель победил короля Гарольда II."},
+{e:"Средневековье",q:"Изобретатель книгопечатания в Европе?",o:["Иоганн Гутенберг", "Леонардо да Винчи", "Мартин Лютер", "Ян Гус"],a:0,f:"В 1455 году выпустил первую печатную Библию."},
+{e:"Средневековье",q:"Год падения Константинополя под натиском османов?",o:["1453", "1204", "1389", "1492"],a:0,f:"Султан Мехмед II положил конец Византийской империи."},
+{e:"Средневековье",q:"Документ 1215 года, ограничивший власть короля Англии?",o:["Великая хартия вольностей", "Билль о правах", "Хабеас корпус", "Петиция о праве"],a:0,f:"Подписан королём Иоанном Безземельным под давлением баронов."},
+{e:"Средневековье",q:"Война между Англией и Францией (1337–1453)?",o:["Столетняя война", "Война Алой и Белой розы", "Тридцатилетняя война", "Реконкиста"],a:0,f:"Фактически длилась 116 лет с перерывами."},
+{e:"Средневековье",q:"Национальная героиня Франции времён Столетней войны?",o:["Жанна д'Арк", "Екатерина Медичи", "Мария-Антуанетта", "Алиенора Аквитанская"],a:0,f:"Сняла осаду с Орлеана в 1429 году."},
+{e:"Средневековье",q:"Основатель Монгольской империи?",o:["Чингисхан", "Батый", "Тамерлан", "Хубилай"],a:0,f:"Объединил монгольские племена в 1206 году."},
+{e:"Средневековье",q:"Эпидемия чумы в Европе в XIV веке?",o:["Чёрная смерть", "Испанка", "Антонинова чума", "Юстинианова чума"],a:0,f:"Пик пришёлся на 1347–1351 годы, унесла треть населения Европы."},
+{e:"Средневековье",q:"Венецианский купец, описавший путешествие в Китай?",o:["Марко Поло", "Америго Веспуччи", "Джованни Кабото", "Никколо Конти"],a:0,f:"Провёл при дворе хана Хубилая около 17 лет."},
+{e:"Средневековье",q:"Первый император Священной Римской империи (800 г.)?",o:["Карл Великий", "Оттон I", "Фридрих Барбаросса", "Хлодвиг"],a:0,f:"Коронован папой Львом III в Риме на Рождество 800 года."},
+{e:"Средневековье",q:"Год начала Первого крестового похода?",o:["1096", "1147", "1189", "1202"],a:0,f:"Объявлен папой Урбаном II на Клермонском соборе."},
+{e:"Средневековье",q:"Отвоевание пиренейских земель христианами у мавров?",o:["Реконкиста", "Контрреформация", "Инквизиция", "Реформация"],a:0,f:"Завершилась в 1492 году взятием Гранады."},
+{e:"Средневековье",q:"Японское военное сословие феодалов-воинов?",o:["Самураи", "Ниндзя", "Сёгуны", "Ронины"],a:0,f:"Руководствовались кодексом чести Бусидо."},
+{e:"Средневековье",q:"Гражданская война в Англии в XV веке?",o:["Война Алой и Белой розы", "Столетняя война", "Славная революция", "Война за наследство"],a:0,f:"Борьба династий Ланкастеров и Йорков (1455–1485)."},
+{e:"Средневековье",q:"Византийский император, построивший собор Святой Софии?",o:["Юстиниан I", "Константин Великий", "Василий II", "Алексей Комнин"],a:0,f:"Собор освящён в Константинополе в 537 году."},
+{e:"Средневековье",q:"Знаменитый султан, отвоевавший Иерусалим у крестоносцев (1187)?",o:["Саладин", "Бейбарс", "Сулейман Великолепный", "Мехмед II"],a:0,f:"Основатель династии Айюбидов, уважаем даже противниками."},
+{e:"Средневековье",q:"Мореплаватель викингов, достигший берегов Северной Америки?",o:["Лейф Эриксон", "Эрик Рыжий", "Рагнар Лодброк", "Харальд Суровый"],a:0,f:"Высадился в Винланде (Ньюфаундленд) около 1000 года."},
+{e:"Средневековье",q:"Средневековый университет в Англии, старейший в англоязычном мире?",o:["Оксфордский", "Кембриджский", "Эдинбургский", "Лондонский"],a:0,f:"Обучение там велось уже в 1096 году."},
+{e:"Новое время",q:"Руководитель первой кругосветной экспедиции?",o:["Фернан Магеллан", "Христофор Колумб", "Васко да Гама", "Джеймс Кук"],a:0,f:"Экспедиция 1519–1522 гг. доказала шарообразность Земли."},
+{e:"Новое время",q:"Год начала Великой французской революции?",o:["1789", "1812", "1776", "1848"],a:0,f:"Началась 14 июля со штурма крепости Бастилия."},
+{e:"Новое время",q:"Год открытия Америки Христофором Колумбом?",o:["1492", "1498", "1500", "1519"],a:0,f:"12 октября экспедиция достигла острова Сан-Сальвадор."},
+{e:"Новое время",q:"Автор «95 тезисов», положивших начало Реформации?",o:["Мартин Лютер", "Жан Кальвин", "Ульрих Цвингли", "Томас Мюнцер"],a:0,f:"Обнародованы в Виттенберге в 1517 году."},
+{e:"Новое время",q:"Год принятия Декларации независимости США?",o:["1776", "1783", "1787", "1773"],a:0,f:"Принята 4 июля в Филадельфии, основной автор — Т. Джефферсон."},
+{e:"Новое время",q:"Решающая битва 1815 года, окончившая эпоху Наполеона?",o:["Ватерлоо", "Аустерлиц", "Бородино", "Лейпциг"],a:0,f:"Наполеон потерпел поражение от войск Веллингтона и Блюхера."},
+{e:"Новое время",q:"Изобретатель усовершенствованного парового двигателя?",o:["Джеймс Уатт", "Джордж Стефенсон", "Роберт Фултон", "Майкл Фарадей"],a:0,f:"Запатентовал машину с конденсатором в 1769 году."},
+{e:"Новое время",q:"Мореплаватель, открывший морской путь в Индию вокруг Африки?",o:["Васко да Гама", "Бартоломеу Диаш", "Америго Веспуччи", "Абель Тасман"],a:0,f:"Прибыл в индийский порт Каликут в мае 1498 года."},
+{e:"Новое время",q:"Конкистадор, завоевавший империю ацтеков?",o:["Эрнан Кортес", "Франсиско Писарро", "Диего Веласкес", "Педро де Альварадо"],a:0,f:"Покорил Мексику в 1519–1521 годах."},
+{e:"Новое время",q:"Война за независимость в США закончилась в каком году?",o:["1783", "1776", "1781", "1812"],a:0,f:"Закреплено Версальским мирным договором."},
+{e:"Новое время",q:"Учёный, сформулировавший закон всемирного тяготения?",o:["Исаак Ньютон", "Галилео Галилей", "Иоганн Кеплер", "Николай Коперник"],a:0,f:"Опубликовал в труде «Математические начала» в 1687 году."},
+{e:"Новое время",q:"Год начала Гражданской войны в США?",o:["1861", "1865", "1850", "1871"],a:0,f:"Конфликт между Севером и Югом длился до 1865 года."},
+{e:"Новое время",q:"Кто объединил Германию в 1871 году «железом и кровью»?",o:["Отто фон Бисмарк", "Вильгельм II", "Фридрих Великий", "Гельмут Мольтке"],a:0,f:"Стал первым канцлером Германской империи."},
+{e:"Новое время",q:"Реформы модернизации Японии в 1868–1889 годах?",o:["Реставрация Мэйдзи", "Эпоха Эдо", "Сёгунат Токугава", "Период Сэнгоку"],a:0,f:"Превратила Японию из феодальной страны в индустриальную державу."},
+{e:"Новое время",q:"Год открытия Суэцкого канала?",o:["1869", "1914", "1854", "1882"],a:0,f:"Соединил Средиземное и Красное моря без обхода Африки."},
+{e:"Новое время",q:"Французский король, известный как «Король-Солнце»?",o:["Людовик XIV", "Людовик XVI", "Франциск I", "Генрих IV"],a:0,f:"Правил 72 года (1643–1715) — дольше всех монархов Европы."},
+{e:"Новое время",q:"Учёный, доказавший обращение Земли вокруг Солнца телескопом?",o:["Галилео Галилей", "Джордано Бруно", "Тихо Браге", "Роберт Гук"],a:0,f:"В 1610 году открыл четыре спутника Юпитера."},
+{e:"Новое время",q:"Конкистадор, покоривший империю инков в Перу?",o:["Франсиско Писарро", "Эрнан Кортес", "Диего де Альмагро", "Васко Нуньес де Бальбоа"],a:0,f:"Захватил императора Атауальпу в 1532 году."},
+{e:"Новое время",q:"Год отмены крепостного права в Российской империи?",o:["1861", "1812", "1825", "1881"],a:0,f:"Манифест подписан императором Александром II 19 февраля."},
+{e:"Новейшее время",q:"Год первого полёта человека в космос?",o:["1961", "1957", "1969", "1953"],a:0,f:"12 апреля Юрий Гагарин облетел Землю за 108 минут."},
+{e:"Новейшее время",q:"Год падения Берлинской стены?",o:["1989", "1990", "1991", "1961"],a:0,f:"Произошло 9 ноября 1989 года, став символом конца Холодной войны."},
+{e:"Новейшее время",q:"Год основания Организации Объединённых Наций (ООН)?",o:["1945", "1919", "1949", "1939"],a:0,f:"Устав ООН вступил в силу 24 октября 1945 года."},
+{e:"Новейшее время",q:"Год начала Первой мировой войны?",o:["1914", "1918", "1939", "1905"],a:0,f:"Поводом стало убийство эрцгерцога Франца Фердинанда в Сараево."},
+{e:"Новейшее время",q:"Год начала Второй мировой войны?",o:["1939", "1941", "1938", "1945"],a:0,f:"Началась 1 сентября с вторжения Германии в Польшу."},
+{e:"Новейшее время",q:"Кто первым ступил на поверхность Луны в 1969 году?",o:["Нил Армстронг", "Базз Олдрин", "Майкл Коллинз", "Юрий Гагарин"],a:0,f:"Произошло 20 июля 1969 года в рамках миссии «Аполлон-11»."},
+{e:"Новейшее время",q:"Год начала Великой депрессии в США?",o:["1929", "1933", "1920", "1939"],a:0,f:"Началась с биржевого краха на Уолл-стрит в октябре 1929 года."},
+{e:"Новейшее время",q:"Год запуска первого искусственного спутника Земли?",o:["1957", "1961", "1955", "1963"],a:0,f:"«Спутник-1» выведен на орбиту в СССР 4 октября 1957 года."},
+{e:"Новейшее время",q:"Карибский кризис поставил мир на грань ядерной войны в каком году?",o:["1962", "1961", "1968", "1979"],a:0,f:"Противостояние СССР и США из-за ракет на Кубе в октябре 1962 г."},
+{e:"Новейшее время",q:"Год распада СССР?",o:["1991", "1989", "1990", "1993"],a:0,f:"Беловежские соглашения подписаны в декабре 1991 года."},
+{e:"Новейшее время",q:"Учёный, открывший пенициллин в 1928 году?",o:["Александр Флеминг", "Луи Пастер", "Роберт Кох", "Илья Мечников"],a:0,f:"Открытие первого антибиотика спасло миллионы жизней."},
+{e:"Новейшее время",q:"Год образования Китайской Народной Республики (КНР)?",o:["1949", "1945", "1953", "1966"],a:0,f:"Провозглашена Мао Цзэдуном 1 октября 1949 года."},
+{e:"Новейшее время",q:"Договор, официально завершивший Первую мировую войну?",o:["Версальский", "Брестский", "Потсдамский", "Ялтинский"],a:0,f:"Подписан 28 июня 1919 года во Франции."},
+{e:"Новейшее время",q:"Год создания военно-политического блока НАТО?",o:["1949", "1945", "1955", "1951"],a:0,f:"Североатлантический договор подписан 4 апреля 1949 года."},
+{e:"Новейшее время",q:"В каком году произошла авария на Чернобыльской АЭС?",o:["1986", "1984", "1989", "1979"],a:0,f:"Произошла 26 апреля 1986 года в Украинской ССР."},
+{e:"Новейшее время",q:"Лидер движения за независимость Индии методом ненасилия?",o:["Махатма Ганди", "Джавахарлал Неру", "Индира Ганди", "Субхас Чандра Бос"],a:0,f:"Индия обрела независимость от Британии в 1947 году."},
+{e:"Новейшее время",q:"Год высадки союзников в Нормандии (Открытие Второго фронта)?",o:["1944", "1943", "1942", "1945"],a:0,f:"Операция «Оверлорд» началась 6 июня 1944 года («День Д»)."},
+{e:"Новейшее время",q:"Первый президент ЮАР, борец против режима апартеида?",o:["Нельсон Мандела", "Десмонд Туту", "Фредерик де Клерк", "Табо Мбеки"],a:0,f:"Провёл 27 лет в тюрьме и стал президентом в 1994 году."}
+];
+
+    let questions = [];
+    let idx = 0;
+    let score = 0;
+    let oppScore = 0;
+    let answered = false;
+    let isOnline = false;
+    let isBlitzMode = false;
+    let timerInterval = null;
+    let isHost = false;
+    let peer = null;
+    let conn = null;
+
+    function openOnlineLobby() {
+        isOnline = true;
+        isBlitzMode = false;
+        showScreen("onlineScreen");
+        if (!peer) initPeer();
+    }
+
+    function initPeer() {
+        peer = new Peer();
+        peer.on('open', id => {
+            document.getElementById("myPeerId").value = id;
+            document.getElementById("onlineStatus").innerText = "Готово! Отправьте код другу или введите его код ниже.";
+        });
+        peer.on('connection', connection => {
+            conn = connection;
+            isHost = true;
+            setupConnection();
+        });
+    }
+
+    function connectToPeer() {
+        const remoteId = document.getElementById("joinPeerId").value.trim();
+        if (!remoteId) return alert("Введите ID друга!");
+        conn = peer.connect(remoteId);
+        isHost = false;
+        setupConnection();
+    }
+
+    function setupConnection() {
+        conn.on('open', () => {
+            document.getElementById("onlineStatus").innerText = "Игрок подключён! Запускаем матч...";
+            oppScore = 0;
+            document.getElementById("oppScore").innerText = 0;
+            if (isHost) {
+                let pool = [...DB].sort(() => Math.random() - 0.5).slice(0, 10);
+                questions = pool;
+                conn.send({ type: 'START', questions: pool });
+                startOnlineMatch();
+            }
+        });
+        conn.on('data', data => {
+            if (data.type === 'START') {
+                questions = data.questions;
+                oppScore = 0;
+                document.getElementById("oppScore").innerText = 0;
+                startOnlineMatch();
+            } else if (data.type === 'SCORE') {
+                oppScore = data.score;
+                document.getElementById("oppScore").innerText = oppScore;
+            }
+        });
+    }
+
+    function copyPeerId() {
+        navigator.clipboard.writeText(document.getElementById("myPeerId").value);
+        alert("ID комнаты скопирован!");
+    }
+
+    function startOnlineMatch() {
+        isOnline = true;
+        isBlitzMode = false;
+        document.getElementById("gameModeTitle").innerText = "Онлайн-дуэль";
+        document.getElementById("opponentScoreWrap").style.display = "inline";
+        document.getElementById("timerContainer").style.display = "none";
+        showScreen("gameScreen");
+        beginMatch();
+    }
+
+    function startSoloGame() {
+        isOnline = false;
+        const era = document.getElementById("eraFilter").value;
+        const limit = document.getElementById("limitFilter").value;
+        isBlitzMode = (limit === "10");
+        
+        let pool = era === "all" ? [...DB] : DB.filter(item => item.e === era);
+        pool.sort(() => Math.random() - 0.5);
+        
+        if (limit !== "all") {
+            pool = pool.slice(0, parseInt(limit));
+        }
+
+        questions = pool;
+        const eraTitle = era === "all" ? "Все эпохи" : era;
+        document.getElementById("gameModeTitle").innerText = isBlitzMode ? `⚡ Блиц • ${eraTitle}` : eraTitle;
+        document.getElementById("opponentScoreWrap").style.display = "none";
+        document.getElementById("timerContainer").style.display = isBlitzMode ? "block" : "none";
+        showScreen("gameScreen");
+        beginMatch();
+    }
+
+    function beginMatch() {
+        idx = 0;
+        score = 0;
+        document.getElementById("score").innerText = 0;
+        document.getElementById("total").innerText = questions.length;
+        showQuestion();
+    }
+
+    function stopQuestionTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+
+    function startQuestionTimer() {
+        stopQuestionTimer();
+        if (!isBlitzMode) return;
+
+        const duration = 10000;
+        const startTime = Date.now();
+        const fillEl = document.getElementById("timerFill");
+        const textEl = document.getElementById("timeLeftText");
+
+        fillEl.style.width = "100%";
+        fillEl.style.backgroundColor = "#2e7d32";
+        textEl.innerText = "10.0";
+
+        timerInterval = setInterval(() => {
+            const elapsed = Date.now() - startTime;
+            const remaining = Math.max(0, duration - elapsed);
+            const pct = (remaining / duration) * 100;
+
+            fillEl.style.width = pct + "%";
+            textEl.innerText = (remaining / 1000).toFixed(1);
+
+            if (pct <= 30) fillEl.style.backgroundColor = "#c62828";
+            else if (pct <= 60) fillEl.style.backgroundColor = "#ef6c00";
+
+            if (remaining <= 0) {
+                stopQuestionTimer();
+                handleTimeOut();
+            }
+        }, 100);
+    }
+
+    function handleTimeOut() {
+        if (answered) return;
+        answered = true;
+        const buttons = document.querySelectorAll(".option-btn");
+        buttons.forEach(b => {
+            if (b.dataset.correct === "true") b.classList.add("correct");
+            b.disabled = true;
+        });
+        const factBox = document.getElementById("factBox");
+        factBox.innerHTML = `<span style="color:#c62828; font-weight:bold;">⏰ Время вышло!</span> ` + factBox.innerHTML;
+        factBox.style.display = "block";
+        document.getElementById("nextBtn").style.display = "inline-block";
+    }
+
+    function showQuestion() {
+        answered = false;
+        const q = questions[idx];
+        document.getElementById("currentNum").innerText = idx + 1;
+
+        const quizDiv = document.getElementById("quiz");
+        quizDiv.innerHTML = `
+            <div class="era-badge">${q.e}</div>
+            <div class="question-text">${q.q}</div>
+            <div class="options-container" id="options"></div>
+            <div class="fact-box" id="factBox"><strong>Факт:</strong> ${q.f}</div>
+            <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Далее</button>
+        `;
+
+        const optDiv = document.getElementById("options");
+        const mappedOpts = q.o.map((text, i) => ({ text, isCorrect: i === q.a }));
+        mappedOpts.sort(() => Math.random() - 0.5);
+
+        mappedOpts.forEach(opt => {
+            const btn = document.createElement("button");
+            btn.className = "option-btn";
+            btn.innerText = opt.text;
+            btn.dataset.correct = opt.isCorrect;
+            btn.onclick = () => selectOption(btn);
+            optDiv.appendChild(btn);
+        });
+
+        if (isBlitzMode) {
+            document.getElementById("timerContainer").style.display = "block";
+            startQuestionTimer();
+        }
+    }
+
+    function selectOption(selectedBtn) {
+        if (answered) return;
+        answered = true;
+        stopQuestionTimer();
+        
+        const isCorrect = selectedBtn.dataset.correct === "true";
+        const buttons = document.querySelectorAll(".option-btn");
+
+        if (isCorrect) {
+            selectedBtn.classList.add("correct");
+            score++;
+            document.getElementById("score").innerText = score;
+            if (isOnline && conn && conn.open) {
+                conn.send({ type: 'SCORE', score: score });
+            }
+        } else {
+            selectedBtn.classList.add("wrong");
+            buttons.forEach(b => {
+                if (b.dataset.correct === "true") b.classList.add("correct");
+            });
+        }
+
+        buttons.forEach(b => b.disabled = true);
+        document.getElementById("factBox").style.display = "block";
+        document.getElementById("nextBtn").style.display = "inline-block";
+    }
+
+    function nextQuestion() {
+        stopQuestionTimer();
+        idx++;
+        if (idx < questions.length) {
+            showQuestion();
+        } else {
+            document.getElementById("timerContainer").style.display = "none";
+            const percent = Math.round((score / questions.length) * 100);
+            let onlineResult = "";
+            if (isOnline) {
+                if (score > oppScore) onlineResult = "<h3 style='color:#2e7d32;'>Вы победили в дуэли! 🏆</h3>";
+                else if (score < oppScore) onlineResult = "<h3 style='color:#c62828;'>Соперник набрал больше очков!</h3>";
+                else onlineResult = "<h3>Ничья! 🤝</h3>";
+            }
+
+            document.getElementById("quiz").innerHTML = `
+                <h2>Игра завершена!</h2>
+                ${onlineResult}
+                <p style="font-size: 1.2rem; margin: 12px 0;">Ваш результат: <strong>${score}</strong> из <strong>${questions.length}</strong> (${percent}%)</p>
+                
+                <div class="save-record-box" id="saveRecordArea">
+                    <input type="text" id="playerNameInput" placeholder="Введите ваше имя" maxlength="20">
+                    <button class="action-btn" onclick="handleSaveScore()">Сохранить</button>
+                </div>
+
+                <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                    <button class="btn-primary" style="padding:11px 18px; font-size:0.95rem;" onclick="${isOnline ? 'openOnlineLobby()' : 'startSoloGame()'}">Сыграть снова</button>
+                    <button class="btn-secondary" style="flex:none;" onclick="goToMenu()">В главное меню</button>
+                    <button class="btn-donate" style="flex:none;" onclick="openDonate()">☕ Поддержать</button>
+                </div>
+            `;
+        }
+    }
+</script>
+
+</body>
+</html>
